@@ -1,0 +1,2 @@
+database:
+  type: file_base_json

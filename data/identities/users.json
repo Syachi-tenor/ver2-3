@@ -1,0 +1,20 @@
+{
+    "_version": 2,
+    "data": {
+        "test": {
+            "username": "test",
+            "password": "test",
+            "secret_question": "好きなVtuberは？",
+            "secret_answer": "星街すいせい",
+            "role": "user",
+            "is_frozen": false,
+            "failed_attempts": 0,
+            "profile": {
+                "display_name": "test",
+                "bio": "",
+                "icon_url": "",
+                "spotify_token": ""
+            }
+        }
+    }
+}

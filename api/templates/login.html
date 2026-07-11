@@ -1,0 +1,215 @@
+{% extends "layouts/base.html" %}
+{% block content %}
+<div class="columns is-centered">
+    <div class="column is-5">
+        <!-- タブ切り替え -->
+        <div class="tabs is-centered is-boxed">
+            <ul>
+                <li id="login-tab" class="is-active"><a onclick="switchTab('login')">ログイン</a></li>
+                <li id="register-tab"><a onclick="switchTab('register')">アカウント作成</a></li>
+            </ul>
+        </div>
+
+        <!-- フォームボックス -->
+        <div class="box">
+            <div id="form-title" class="title is-4 has-text-centered">ログイン</div>
+            
+            <div class="field">
+                <label class="label">ユーザー名</label>
+                <div class="control">
+                    <input class="input" type="text" id="username" placeholder="ユーザー名を入力">
+                </div>
+            </div>
+
+            <div class="field">
+                <label class="label">パスワード</label>
+                <div class="control">
+                    <input class="input" type="password" id="password" placeholder="パスワードを入力">
+                </div>
+            </div>
+
+            <!-- アカウント作成専用フィールド -->
+            <div id="register-fields" style="display: none;">
+                <div class="field">
+                    <label class="label">秘密の質問</label>
+                    <div class="control">
+                        <input class="input" type="text" id="secret_question" placeholder="例: 最初に飼ったペットの名前は？">
+                    </div>
+                </div>
+                <div class="field">
+                    <label class="label">質問の答え</label>
+                    <div class="control">
+                        <input class="input" type="text" id="secret_answer" placeholder="答えを入力">
+                    </div>
+                </div>
+
+                <!-- 動的ロボット確認セクション -->
+                <div class="field mt-5">
+                    <label class="label has-text-warning">🤖 ロボットでないことの確認</label>
+                    <p class="is-size-6 mb-2 has-text-weight-bold has-text-info" id="captcha-instruction">問題文を読み込んでいます...</p>
+                    <div class="columns is-multiline is-mobile" id="captcha-grid">
+                        <!-- APIから取得した9マスのワードボタンが動的生成されます -->
+                    </div>
+                    <div class="has-text-right mt-1">
+                        <button type="button" class="button is-small is-outlined is-info" onclick="fetchNewCaptcha()">🔄 別の問題に変える</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="field mt-5">
+                <button class="button is-primary is-fullwidth" id="submit-btn" onclick="handleSubmit()">ログインする</button>
+            </div>
+            <div class="notification is-danger is-light mt-3" id="error-msg" style="display: none;"></div>
+            <div class="notification is-success is-light mt-3" id="success-msg" style="display: none;"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentMode = 'login';
+let currentQuizType = '';
+let currentTiles = [];
+let selectedIndices = [];
+
+function switchTab(mode) {
+    currentMode = mode;
+    const loginTab = document.getElementById('login-tab');
+    const registerTab = document.getElementById('register-tab');
+    const registerFields = document.getElementById('register-fields');
+    const formTitle = document.getElementById('form-title');
+    const submitBtn = document.getElementById('submit-btn');
+    hideAlerts();
+
+    if (mode === 'login') {
+        loginTab.classList.add('is-active');
+        registerTab.classList.remove('is-active');
+        registerFields.style.display = 'none';
+        formTitle.innerText = 'ログイン';
+        submitBtn.innerText = 'ログインする';
+    } else {
+        registerTab.classList.add('is-active');
+        loginTab.classList.remove('is-active');
+        registerFields.style.display = 'block';
+        formTitle.innerText = '新規アカウント作成';
+        submitBtn.innerText = 'アカウントを作成する';
+        fetchNewCaptcha();
+    }
+}
+
+// サーバーから新しいクイズを動的ロード
+async function fetchNewCaptcha() {
+    try {
+        const response = await fetch('/api/v1/auth/captcha');
+        if (!response.ok) throw new Error('クイズ取得失敗');
+        
+        const data = await response.json();
+        currentQuizType = data.quiz_type;
+        currentTiles = data.tiles;
+        selectedIndices = [];
+        
+        document.getElementById('captcha-instruction').innerText = data.title;
+        renderCaptchaGrid();
+    } catch (err) {
+        document.getElementById('captcha-instruction').innerText = '❌ クイズの読み込みに失敗しました。';
+    }
+}
+
+function renderCaptchaGrid() {
+    const grid = document.getElementById('captcha-grid');
+    grid.innerHTML = '';
+    
+    currentTiles.forEach((tileText, idx) => {
+        const col = document.createElement('div');
+        col.className = 'column is-4 has-text-centered';
+        
+        const btn = document.createElement('button');
+        btn.className = 'button is-dark is-small is-fullwidth';
+        btn.style.height = '60px';
+        btn.style.whiteSpace = 'normal';
+        btn.type = 'button';
+        btn.innerText = tileText;
+        btn.id = `captcha-tile-${idx}`;
+        
+        btn.addEventListener('click', () => toggleTile(idx));
+        
+        col.appendChild(btn);
+        grid.appendChild(col);
+    });
+}
+
+function toggleTile(index) {
+    const pos = selectedIndices.indexOf(index);
+    const btn = document.getElementById(`captcha-tile-${index}`);
+    
+    if (pos === -1) {
+        selectedIndices.push(index);
+        btn.classList.remove('is-dark');
+        btn.classList.add('is-warning');
+        btn.style.border = '2px solid #ffdd57';
+    } else {
+        selectedIndices.splice(pos, 1);
+        btn.classList.remove('is-warning');
+        btn.classList.add('is-dark');
+        btn.style.border = 'none';
+    }
+}
+
+function hideAlerts() {
+    document.getElementById('error-msg').style.display = 'none';
+    document.getElementById('success-msg').style.display = 'none';
+}
+
+async function handleSubmit() {
+    hideAlerts();
+    const username = document.getElementById('username').value;
+    const password = document.getElementById('password').value;
+
+    if (currentMode === 'login') {
+        alert('ログインロジックは次のステップ2で接続します！まずはアカウント作成をお試しください。');
+        return;
+    }
+
+    const secret_question = document.getElementById('secret_question').value;
+    const secret_answer = document.getElementById('secret_answer').value;
+
+    try {
+        const response = await fetch('/api/v1/auth/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ 
+                username, 
+                password, 
+                secret_question, 
+                secret_answer,
+                quiz_type: currentQuizType,
+                client_tiles: currentTiles,
+                selected_indices: selectedIndices
+            })
+        });
+        
+        const resData = await response.json();
+        if (!response.ok) {
+            showError(resData.detail || 'アカウント作成に失敗しました。');
+            fetchNewCaptcha(); // 失敗したら問題をリフレッシュ
+        } else {
+            showSuccess(resData.message + ' ログインタブからログインしてください。');
+            switchTab('login');
+        }
+    } catch (err) {
+        showError('サーバーとの通信に失敗しました。');
+    }
+}
+
+function showError(msg) {
+    const errorMsg = document.getElementById('error-msg');
+    errorMsg.innerText = msg;
+    errorMsg.style.display = 'block';
+}
+
+function showSuccess(msg) {
+    const successMsg = document.getElementById('success-msg');
+    successMsg.innerText = msg;
+    successMsg.style.display = 'block';
+}
+</script>
+{% endblock %}

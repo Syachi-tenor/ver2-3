@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>聞きログ ver2-3</title>
+    <link rel="stylesheet" href="https://jsdelivr.net">
+    <style>
+        body { background: linear-gradient(135deg, #121212 0%, #1e1e2f 100%); color: #ffffff; min-height: 100vh; }
+        .box { background-color: #1a1a26; color: #ffffff; border: 1px solid #2d2d44; }
+        .label { color: #b5b5c3; }
+        .input { background-color: #252538; color: #ffffff; border: 1px solid #3f3f5f; }
+        .input::placeholder { color: #696987; }
+        .title { color: #ffffff; }
+    </style>
+</head>
+<body>
+    <nav class="navbar is-dark" role="navigation" aria-label="main navigation">
+        <div class="navbar-brand">
+            <a class="navbar-item href="#" style="font-weight: bold; font-size: 1.25rem;">💽 聞きログ ver2-3</a>
+        </div>
+    </nav>
+    <section class="section">
+        <div class="container">
+            {% block content %}{% endblock %}
+        </div>
+    </section>
+</body>
+</html>

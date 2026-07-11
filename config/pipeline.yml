@@ -1,0 +1,2 @@
+pipeline:
+  target: ci_test
